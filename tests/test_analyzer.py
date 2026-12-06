@@ -50,6 +50,50 @@ def test_parser_keeps_alerts_skips_other_events_and_reports_bad_json():
     assert report.total_lines == 3
 
 
+def test_parser_normalizes_dns_tls_and_http_activity_without_query_values():
+    events = [
+        {
+            "timestamp": "2026-12-07T10:00:00Z",
+            "event_type": "dns",
+            "src_ip": "192.0.2.10",
+            "dest_ip": "192.0.2.1",
+            "proto": "UDP",
+            "dns": {"type": "query", "queries": [{"rrname": "example.invalid", "rrtype": "A"}]},
+        },
+        {
+            "timestamp": "2026-12-07T10:00:01Z",
+            "event_type": "tls",
+            "src_ip": "192.0.2.10",
+            "dest_ip": "198.51.100.10",
+            "dest_port": 443,
+            "proto": "TCP",
+            "tls": {"sni": "secure.example.invalid", "version": "TLS 1.3"},
+        },
+        {
+            "timestamp": "2026-12-07T10:00:02Z",
+            "event_type": "http",
+            "src_ip": "192.0.2.10",
+            "dest_ip": "198.51.100.20",
+            "proto": "TCP",
+            "http": {"hostname": "plain.example.invalid", "url": "/login?token=private", "http_method": "GET"},
+            "mock": True,
+            "demo_explanation": "Synthetic HTTP example.",
+        },
+    ]
+    report = parse_eve_lines([json.dumps(event) for event in events])
+
+    assert [event["event_type"] for event in report.network_events] == ["DNS", "TLS", "HTTP"]
+    assert [event["domain"] for event in report.network_events] == [
+        "example.invalid",
+        "secure.example.invalid",
+        "plain.example.invalid",
+    ]
+    assert report.network_events[2]["resource"] == "/login"
+    assert "private" not in json.dumps(report.network_events[2])
+    assert report.network_events[2]["source"] == "MOCK"
+    assert report.network_events[2]["explanation"] == "Synthetic HTTP example."
+
+
 def test_parser_handles_empty_input_and_missing_fields():
     assert parse_eve_lines("").alerts == []
     report = parse_eve_lines(json.dumps({"event_type": "alert"}))

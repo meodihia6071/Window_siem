@@ -3,13 +3,13 @@
 
 # 1000001: A burst of TCP SYNs from one lab source can indicate service discovery.
 # This does not count unique ports and can also match repeated client retries.
-alert tcp $HOME_NET any -> $HOME_NET any (msg:"LOCAL RECON TCP SYN burst within HOME_NET"; flow:stateless; flags:S; detection_filter:track by_src, count 20, seconds 10; classtype:attempted-recon; reference:url,https://attack.mitre.org/techniques/T1046/; sid:1000001; rev:1;)
+alert tcp $HOME_NET any -> $HOME_NET any (msg:"LOCAL RECON TCP SYN burst within HOME_NET"; flow:stateless; flags:S; threshold:type threshold, track by_src, count 20, seconds 10; classtype:attempted-recon; reference:url,https://attack.mitre.org/techniques/T1046/; sid:1000001; rev:4;)
 
 # 1000002: Repeated TCP connection attempts to SSH; no authentication result is visible here.
-alert tcp any any -> $HOME_NET 22 (msg:"LOCAL SSH repeated TCP connection attempts (authentication unknown)"; flow:to_server; flags:S; detection_filter:track by_src, count 5, seconds 60; classtype:attempted-admin; reference:url,https://attack.mitre.org/techniques/T1021/004/; sid:1000002; rev:1;)
+alert tcp any any -> $HOME_NET 22 (msg:"LOCAL SSH repeated TCP connection attempts (authentication unknown)"; flow:to_server; flags:S; detection_filter:track by_src, count 4, seconds 60; classtype:attempted-admin; reference:url,https://attack.mitre.org/techniques/T1021/004/; sid:1000002; rev:5;)
 
 # 1000003: Repeated TCP connection attempts to RDP; this is not proof of login or brute force.
-alert tcp any any -> $HOME_NET 3389 (msg:"LOCAL RDP repeated TCP connection attempts (authentication unknown)"; flow:to_server; flags:S; detection_filter:track by_src, count 5, seconds 60; classtype:attempted-admin; reference:url,https://attack.mitre.org/techniques/T1021/001/; sid:1000003; rev:1;)
+alert tcp any any -> $HOME_NET 3389 (msg:"LOCAL RDP repeated TCP connection attempts (authentication unknown)"; flow:to_server; flags:S; detection_filter:track by_src, count 4, seconds 60; classtype:attempted-admin; reference:url,https://attack.mitre.org/techniques/T1021/001/; sid:1000003; rev:5;)
 
 # 1000004: Raw URI traversal markers in cleartext HTTP requests.
 alert http $HOME_NET any -> $HOME_NET any (msg:"LOCAL WEB directory traversal marker in HTTP URI"; flow:established,to_server; http.uri.raw; pcre:"/(?:\.\.|%2e%2e)(?:\/|%2f)/i"; classtype:web-application-attack; reference:url,https://attack.mitre.org/techniques/T1190/; sid:1000004; rev:1;)
