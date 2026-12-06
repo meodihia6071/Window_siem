@@ -1,0 +1,27 @@
+# Windows-first SOC lab local rules.
+# These are network indicators/heuristics; they do not prove successful compromise.
+
+# 1000001: A burst of TCP SYNs from one lab source can indicate service discovery.
+# This does not count unique ports and can also match repeated client retries.
+alert tcp $HOME_NET any -> $HOME_NET any (msg:"LOCAL RECON TCP SYN burst within HOME_NET"; flow:stateless; flags:S; detection_filter:track by_src, count 20, seconds 10; classtype:attempted-recon; reference:url,https://attack.mitre.org/techniques/T1046/; sid:1000001; rev:1;)
+
+# 1000002: Repeated TCP connection attempts to SSH; no authentication result is visible here.
+alert tcp any any -> $HOME_NET 22 (msg:"LOCAL SSH repeated TCP connection attempts (authentication unknown)"; flow:to_server; flags:S; detection_filter:track by_src, count 5, seconds 60; classtype:attempted-admin; reference:url,https://attack.mitre.org/techniques/T1021/004/; sid:1000002; rev:1;)
+
+# 1000003: Repeated TCP connection attempts to RDP; this is not proof of login or brute force.
+alert tcp any any -> $HOME_NET 3389 (msg:"LOCAL RDP repeated TCP connection attempts (authentication unknown)"; flow:to_server; flags:S; detection_filter:track by_src, count 5, seconds 60; classtype:attempted-admin; reference:url,https://attack.mitre.org/techniques/T1021/001/; sid:1000003; rev:1;)
+
+# 1000004: Raw URI traversal markers in cleartext HTTP requests.
+alert http $HOME_NET any -> $HOME_NET any (msg:"LOCAL WEB directory traversal marker in HTTP URI"; flow:established,to_server; http.uri.raw; pcre:"/(?:\.\.|%2e%2e)(?:\/|%2f)/i"; classtype:web-application-attack; reference:url,https://attack.mitre.org/techniques/T1190/; sid:1000004; rev:1;)
+
+# 1000005: Tool-identifying User-Agent string; it can be spoofed and does not prove exploitation.
+alert http $HOME_NET any -> $HOME_NET any (msg:"LOCAL WEB SQLMap User-Agent observed"; flow:established,to_server; http.user_agent; content:"sqlmap"; nocase; classtype:web-application-attack; reference:url,https://attack.mitre.org/techniques/T1595/002/; sid:1000005; rev:1;)
+
+# 1000006: Long hex-like DNS label heuristic; length alone is not treated as malicious.
+alert dns $HOME_NET any -> any 53 (msg:"LOCAL DNS long hex-like query label heuristic"; dns.query; pcre:"/(?:^|\.)[a-f0-9]{32,}(?:\.|$)/i"; classtype:bad-unknown; reference:url,https://attack.mitre.org/techniques/T1071/004/; sid:1000006; rev:1;)
+
+# 1000007: Requests for dotenv files may be benign probes or accidental links; review context.
+alert http $HOME_NET any -> $HOME_NET any (msg:"LOCAL WEB request for .env file"; flow:established,to_server; http.uri; content:"/.env"; nocase; classtype:web-application-attack; reference:url,https://attack.mitre.org/techniques/T1190/; sid:1000007; rev:1;)
+
+# 1000008: Cleartext form field over HTTP can expose a password; this does not prove credential use.
+alert http $HOME_NET any -> $HOME_NET any (msg:"LOCAL POLICY possible cleartext password field in HTTP request"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"password="; nocase; classtype:policy-violation; sid:1000008; rev:1;)

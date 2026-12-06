@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.streamlit/secrets.toml
+logs/
+reports/
+traffic/pcaps/*.pcap
+traffic/pcaps/*.pcapng
+*.log
